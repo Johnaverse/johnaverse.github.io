@@ -1,5 +1,10 @@
 /* Live feed sections on the domain pages: plain rows and rules; severity carries a word as well as a colour. */
-.live-feed { --sev-critical: #f19a91; --sev-high: #f2b27e; --sev-medium: #d9cf8f; --sev-low: var(--muted); }
+.live-feed { --sev-critical: #a3221a; --sev-high: #8a4200; --sev-medium: #5f5400; --sev-low: var(--muted);
+  --text: var(--ink); --subtle: var(--ink); --mono: var(--font-mono, ui-monospace, monospace); --body: var(--font-text); }
+/* the feed scrolls inside its two screens; the page never grows with it */
+.live-feed .feed { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: var(--s-2); }
+@media (max-width: 1279px) { .live-feed .feed { max-height: calc(200svh - 360px); } }
+@media (max-width: 639px) { .live-feed .feed { max-height: calc(200lvh - 560px); } .fi-id { display: inline-block; padding-block: 12px; margin-block: -12px; } }
 .feed-language { color: var(--subtle); }
 .feed { border-top: 1px solid var(--line); }
 .feed-state { padding-block: 28px; font-size: 14px; color: var(--muted); }
@@ -46,7 +51,7 @@ a.fi-id:hover, .feed-link:hover, .feed-raw:hover { text-decoration: underline; t
 .pipeline { color: var(--muted); }
 .pipeline-degraded { color: var(--sev-high); }
 .pipeline-down { color: var(--sev-critical); }
-.feed-gaps li { position: relative; padding-left: 16px; margin-block: 6px; color: var(--muted); }
+.feed-gaps li { position: relative; padding-left: 16px; margin-block: 6px; color: var(--text); }
 .feed-gaps li::before { content: '–'; position: absolute; left: 0; color: var(--subtle); }
 
 @media (max-width: 760px) {

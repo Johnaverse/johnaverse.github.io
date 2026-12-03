@@ -1,29 +1,120 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Artwork from './Artwork.astro';
-import SystemMap from './SystemMap.astro';
-import ProjectCard from './ProjectCard.astro';
-import ExperienceList from './ExperienceList.astro';
-import HardwareLab from './HardwareLab.astro';
-import Icon from './Icon.astro';
+// One area's page (cloud, AI, blockchain, security) on the tasteskill kit; the shell is layouts/KitPage.astro.
+import KitPage from '../layouts/KitPage.astro';
+import ToolIcon from './ToolIcon.astro';
 import LiveFeed from './LiveFeed.astro';
-import { domains, type Domain } from '../data/domains';
-import { getDomainProjects } from '../lib/projects';
+import { type Domain } from '../data/domains';
+import { experiences } from '../data/experience';
+import { getDomainProjects, projectHref } from '../lib/projects';
 import { feedFor } from '../data/feeds';
-import { localeRoot, messages, type Locale } from '../i18n';
+import { toolIconId } from '../data/tool-icons';
+import { artworkDescriptions } from '../i18n/artwork';
+import { localizedExperience } from '../i18n/experience';
+import { localizedProject } from '../i18n/projects';
+import { homeCopy } from '../i18n/home';
+import { pageCopy } from '../i18n/pages';
+import { localizedPath, messages, type Locale } from '../i18n';
 interface Props { domain: Domain; locale: Locale; }
 const { domain, locale } = Astro.props;
 const text = messages(locale);
+const t = homeCopy[locale];
+const p = pageCopy[locale];
+const mail = 'mailto:contact@johnaverse.cc';
 const projects = await getDomainProjects(domain.id);
 const feed = feedFor(domain.id);
+const roles = experiences.filter(experience => experience.domains[domain.id]?.length).map(experience => {
+  const detail = localizedExperience(experience, locale, domain.id);
+  return { employer: experience.employer, title: detail.title, period: detail.period, points: detail.domains[domain.id] ?? [] };
+});
+const tools = [...new Set(domain.capabilities.flatMap(capability => capability.tools))].filter(tool => toolIconId(tool)).slice(0, 9);
+const hardware = [{ name: 'HP ZGX Nano G1n' }, { name: 'Mac Studio M4 Max' }, { name: 'Synology DS1618+' }];
+const isCloud = domain.id === 'cloud';
+const base = `/images/domains/${domain.id}`;
+const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
+const deal = `type: service (an area page of the same site, on the home page's deal)
+     sections: hero split on the area's illustration, capabilities beside the tools' real marks, ${feed ? 'the live feed, ' : ''}roles, case studies${isCloud ? ', the lab with picture-develops' : ''}`;
 ---
-<BaseLayout title={`${domain.name} — Johnathan L. · Johnaverse`} description={domain.description} active={domain.id} accent={domain.accent} locale={locale}>
-  <section class="domain-hero container" id="overview"><div class="domain-hero-copy" data-reveal><a class="back-link" href={localeRoot(locale)}><span aria-hidden="true">←</span> {text.allDomains}</a><p class="eyebrow"><span class="status-dot"></span> {text.overview.toUpperCase()} {domain.index} / {domain.name.toUpperCase()}</p><h1>{domain.headline}</h1><p class="hero-description">{domain.intro}</p><div class="hero-actions"><a class="button button-primary" href="#projects">{text.viewProjects} <Icon /></a><a class="button button-quiet" href="#experience">{text.relevantExperience} <Icon name="external" size={16} /></a></div></div><div class="domain-hero-visual" data-reveal style="--reveal-delay:100ms"><Artwork subject={domain.id} eager locale={locale} /></div></section>
-  <nav class="section-nav" aria-label={`${domain.name} ${text.domainSections}`}><div class="container"><span class="section-nav-label">{domain.shortName}</span><div><a href="#overview">{text.overview}</a><a href="#capabilities">{text.capabilities}</a>{feed && <a href={`#${feed.section}`}>{feed.kind === 'threat-briefing' ? text.feed.navBriefing : text.feed.navIncidents}</a>}<a href="#experience">{text.experience}</a><a href="#projects">{text.projects}</a>{domain.id === 'cloud' && <a href="#lab">{text.localLab}</a>}</div></div></nav>
-  <section class="section container" id="capabilities"><div class="section-heading" data-reveal><div><p class="eyebrow">{text.engineeringScope}</p><h2>{text.whatWorkOn}</h2></div><p>{text.capabilitiesIntro}</p></div><div class="capability-layout"><div class="capability-map" data-reveal><SystemMap stages={domain.diagram} label={`${domain.name}: ${text.conceptHomeNote}`} locale={locale} /></div><div class="capability-list">{domain.capabilities.map((capability, i) => <article class="capability-item" data-reveal><span class="capability-number">0{i + 1}</span><h3>{capability.title}</h3><div><p>{capability.description}</p><ul class="tag-list">{capability.tools.map(tool => <li>{tool}</li>)}</ul></div></article>)}</div></div>{domain.id === 'cloud' && <a class="text-link capability-extra" href={`${localeRoot(locale)}cloud/backup/`}>{text.backupLink} <Icon /></a>}</section>
+<KitPage title={`${domain.name}: Johnathan L.`} description={domain.description} locale={locale} moment={isCloud} deal={deal}>
+  <style is:inline slot="head">
+/* page CSS: inside visuals only (the tools frame, the case-study cards' marks) */
+#capabilities .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6) var(--s-5); align-content: start; padding: var(--s-7); }
+#capabilities .tools li { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
+#capabilities .tools .ic-tile { --tile: 72px; }
+.card__marks { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-5); min-height: 40px; }
+.card__meta { margin-top: auto; padding-top: var(--s-4); }
+#projects .grid > .card { display: flex; flex-direction: column; }
+@media (max-width: 1023px) { #capabilities .tools { margin-top: var(--s-7); padding: var(--s-6); } }
+@media (max-width: 639px) { #capabilities .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <p class="hero__kicker"><a class="link" href={localizedPath('/', locale)}>{text.allDomains}</a></p>
+        <h1 id="hero-h">{domain.name}</h1>
+        <p class="hero__lead">{domain.description}</p>
+        <div class="btn-row"><a class="btn btn--primary" href={mail}>{t.action}<Fragment set:html={arrow} /></a><a class="btn btn--secondary" href="#projects">{p.seeCaseStudies}</a></div>
+      </div>
+      <div class="hero__media span-6 start-7">
+        <img src={`${base}.webp`} srcset={`${base}-640.webp 640w, ${base}-1280.webp 1280w, ${base}.webp 1536w`} sizes="(max-width: 639px) 600px, 1100px" width="1536" height="1024" alt={artworkDescriptions[locale][domain.id]} style="--ly-pos: 50% 50%" fetchpriority="high" data-source="illustration" data-subject={domain.name}>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="capabilities" aria-labelledby="capabilities-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="section-head"><h2 id="capabilities-h">{p.capabilitiesTitle}</h2></div>
+      <div class="grid grid--top">
+        <ul class="rows span-6">
+          {domain.capabilities.map(capability => <li><span class="rows__name">{capability.title}</span><p>{capability.description}</p></li>)}
+        </ul>
+        <div class="panel span-5 start-8"><ul class="tools" aria-label={p.toolsLabel}>{tools.map(tool => <li><ToolIcon name={tool} /><span class="t-label">{tool}</span></li>)}</ul></div>
+      </div>
+      {isCloud && <p><a class="link" href={localizedPath('/cloud/backup/', locale)}>{text.backupTitle}</a></p>}
+    </div>
+  </section>
+
   {feed && <LiveFeed feed={feed} locale={locale} />}
-  <section class="experience-section section" id="experience"><div class="container"><div class="section-heading" data-reveal><div><p class="eyebrow">{text.experienceEyebrow}</p><h2>{text.experienceHeading}</h2></div><p>{text.experienceIntro} {domain.name.toLowerCase()}.</p></div><ExperienceList domain={domain.id} locale={locale} /></div></section>
-  <section class="section container" id="projects"><div class="section-heading" data-reveal><div><p class="eyebrow">{text.appliedEngineering}</p><h2>{text.projectsHeading}</h2></div><p>{text.projectsIntro}</p></div><div class="project-grid">{projects.map((project, i) => <ProjectCard project={project} index={i} locale={locale} />)}</div></section>
-  {domain.id === 'cloud' && <HardwareLab locale={locale} />}
-  <section class="next-domain container"><span class="eyebrow">{text.continueExploring}</span><div>{domains.filter(item => item.id !== domain.id).map(item => <a href={`${localeRoot(locale)}${item.id}/`}>{locale === 'en' ? item.name : messages(locale).domains[item.id]}<Icon name="external" /></a>)}</div></section>
-</BaseLayout>
+
+  <section class="section" id="experience" aria-labelledby="experience-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="section-head"><h2 id="experience-h">{p.experienceTitle}</h2><p>{domain.intro}</p></div>
+      <ul class="rows">
+        {roles.map(role => <li><span class="rows__name">{role.employer}<small>{role.title}</small></span><p>{role.points.join(' ')}</p><span class="rows__value">{role.period}</span></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="projects" aria-labelledby="projects-h" style={`--h: ${projects.length > 3 ? 2 : 1}; --hm: 2`}>
+    <div class="wrap">
+      <div class="section-head"><h2 id="projects-h">{p.projectsTitle}</h2><p>{t.projectsLine}</p></div>
+      <div class="grid">
+        {projects.map(project => {
+          const translation = localizedProject(project.id, locale);
+          return (
+            <a class="card span-4" href={localizedPath(projectHref(project), locale)}>
+              <div class="card__marks">{[...new Map(project.data.tags.filter(tag => toolIconId(tag)).map(tag => [toolIconId(tag), tag])).values()].map(tag => <ToolIcon name={tag} />)}</div>
+              <h3>{translation?.title ?? project.data.title}</h3>
+              <p>{translation?.summary ?? project.data.summary}</p>
+              <span class="card__meta t-label muted">{project.data.visibility === 'public' ? t.publicRepository : text.projectOverview}{project.data.status && ` · ${text.status[project.data.status]}`}</span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  {isCloud && (
+    <section class="section" id="lab" aria-labelledby="lab-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-5 stack-5">
+            <div class="section-head"><h2 id="lab-h">{p.labTitle}</h2><p>{text.labIntro}</p></div>
+            <ul class="rows">{hardware.map((item, i) => <li><span class="rows__name">{item.name}</span><span class="rows__value">{text.labTypes[i]}</span></li>)}</ul>
+          </div>
+          <figure class="develop span-6 start-7" data-moment="picture-develops"><img src="/images/hardware-lab.webp" srcset="/images/hardware-lab-640.webp 640w, /images/hardware-lab-1280.webp 1280w, /images/hardware-lab.webp 1774w" sizes="(max-width: 1023px) 100vw, 1416px" width="1774" height="887" alt={text.labCaption} loading="lazy" data-source="illustration" data-subject="the local lab: AI compute, a workstation and storage"></figure>
+        </div>
+      </div>
+    </section>
+  )}
+</KitPage>

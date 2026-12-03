@@ -1,10 +1,29 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Icon from '../components/Icon.astro';
-import { localeIds, messages } from '../i18n';
-const notFoundCopy = Object.fromEntries(localeIds.map(locale => {
-  const text = messages(locale);
-  return [locale, { title: text.notFoundTitle, body: text.notFoundBody, eyebrow: text.notFoundEyebrow, backTo: text.backTo, skip: text.skip, language: text.language, home: text.home, github: text.github, navLabel: text.navLabel, menu: text.menu, connect: text.connect, domains: text.domains, homeFooter: text.homeFooter, footerHeading: text.footerHeading, footerAccent: text.footerAccent, toronto: text.toronto, motionPause: text.motionPause, motionResume: text.motionResume, motionReduced: text.motionReduced, copyright: text.copyright }];
+// The one 404 page GitHub Pages serves for every address; a short inline script switches its words to the language in the path.
+import KitPage from '../layouts/KitPage.astro';
+import { domains } from '../data/domains';
+import { localeIds, localeRoot, messages } from '../i18n';
+const text = messages('en');
+const copy = Object.fromEntries(localeIds.map(locale => {
+  const m = messages(locale);
+  return [locale, { title: m.notFoundTitle, body: m.notFoundBody, back: m.backTo, skip: m.skip, root: localeRoot(locale), domains: m.domains }];
 }));
+const localize = `(()=>{try{const c=${JSON.stringify(copy).replace(/</g, '\\u003c')};const l=location.pathname.split('/').filter(Boolean)[0];const t=c[l];if(!t||l==='en')return;const d=document;d.documentElement.lang=l;d.title=t.title+' Johnaverse';d.querySelector('[data-404-title]').textContent=t.title;d.querySelector('[data-404-body]').textContent=t.body;const b=d.querySelector('[data-404-home]');b.firstChild.textContent=t.back;b.href=t.root;d.querySelector('.skip-link').textContent=t.skip;d.querySelectorAll('[data-404-domain]').forEach(a=>{const id=a.dataset['404Domain'];a.textContent=t.domains[id];a.href=t.root+id+'/'})}catch(e){}})()`;
+const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
 ---
-<BaseLayout noindex title="Page not found — Johnaverse" description="Find your way back to Johnathan L.’s cloud, AI, blockchain, and cybersecurity portfolio."><section class="container not-found" data-localized-404 data-404-copy={JSON.stringify(notFoundCopy)}><p class="eyebrow" data-404-eyebrow>404 / ROUTE NOT FOUND</p><h1 data-404-title>A missing connection.</h1><p data-404-body>This page has moved or the address is incomplete. Start with the four engineering domains.</p><a href="/" class="button button-primary" data-404-home>Back to Johnaverse <Icon /></a></section></BaseLayout>
+<KitPage noindex title="Page not found: Johnaverse" description="Find your way back to Johnathan L.’s cloud, AI, blockchain and security work." locale="en" homeHref="/" languageHref={localeRoot}>
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h" data-404-title>{text.notFoundTitle}</h1>
+        <p class="hero__lead" data-404-body>{text.notFoundBody}</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/" data-404-home>{text.backTo}<Fragment set:html={arrow} /></a></div>
+        <p class="hero__links">{domains.map((domain, i) => <>{i > 0 && ' · '}<a class="link" href={`/${domain.id}/`} data-404-domain={domain.id}>{text.domains[domain.id]}</a></>)}</p>
+      </div>
+      <div class="hero__media span-6 start-7">
+        <img src="/images/engineering-world.webp" srcset="/images/engineering-world-640.webp 640w, /images/engineering-world-1280.webp 1280w, /images/engineering-world.webp 1536w" sizes="(max-width: 639px) 600px, 1100px" width="1536" height="1024" alt="" style="--ly-pos: 50% 50%" fetchpriority="high">
+      </div>
+    </div></div>
+  </section>
+  <script is:inline slot="scripts" set:html={localize}></script>
+</KitPage>

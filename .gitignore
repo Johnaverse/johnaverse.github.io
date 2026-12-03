@@ -10,3 +10,6 @@ output/
 playwright-report/
 test-results/
 *.log
+
+# tasteskill working files (check output, Chrome profiles, deal history)
+.taste-skill/

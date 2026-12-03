@@ -1,30 +1,128 @@
 ---
+// One case study on the tasteskill kit; the shell is layouts/KitPage.astro. Its workflow is the page's one still diagram.
 import { render, type CollectionEntry } from 'astro:content';
-import BaseLayout from '../layouts/BaseLayout.astro';
+import KitPage from '../layouts/KitPage.astro';
+import ToolIcon from './ToolIcon.astro';
 import { getPublishedProjects, projectHref } from '../lib/projects';
 import { domains } from '../data/domains';
-import Icon from './Icon.astro';
-import ProjectVisual from './ProjectVisual.astro';
+import { toolIconId } from '../data/tool-icons';
+import { workflowFor, workflowEdges, workflowPaths } from '../data/workflows';
+import { homeCopy } from '../i18n/home';
+import { artworkDescriptions } from '../i18n/artwork';
+import { pageCopy } from '../i18n/pages';
 import { domainMessage, localizedPath, localizedDomain, messages, type Locale } from '../i18n';
-import { localizedProject } from '../i18n/projects';
+import { localizedProject, localizedWorkflowStages } from '../i18n/projects';
 interface Props { project: CollectionEntry<'projects'>; locale?: Locale; }
 const { project, locale = 'en' } = Astro.props;
 const { data } = project;
-const translation = localizedProject(project.id,locale);
+const translation = localizedProject(project.id, locale);
 const text = messages(locale);
-const domain = localizedDomain(domains.find(item => item.id === data.primaryDomain)!,locale);
+const t = homeCopy[locale];
+const p = pageCopy[locale];
+const domain = localizedDomain(domains.find(item => item.id === data.primaryDomain)!, locale);
 const title = translation?.title ?? data.title;
 const summary = translation?.summary ?? data.summary;
 const rendered = locale === 'en' ? await render(project) : undefined;
 const Content = rendered?.Content;
-const related = await getPublishedProjects();
-const more = related.filter(item => item.id !== project.id && (item.data.primaryDomain === domain.id || item.data.relatedDomains.includes(domain.id))).slice(0, 3);
+const related = (await getPublishedProjects()).filter(item => item.id !== project.id && (item.data.primaryDomain === domain.id || item.data.relatedDomains.includes(domain.id))).slice(0, 3);
+const marks = [...new Map(data.tags.filter(tag => toolIconId(tag)).map(tag => [toolIconId(tag), tag])).values()];
+const mail = 'mailto:contact@johnaverse.cc';
+const art = `/images/domains/${domain.id}`;
+const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
+
+// The workflow as a still `free` diagram: each stage in the column of its step, branches stacked in their column.
+const workflow = workflowFor(project.id);
+const labels = localizedWorkflowStages(project.id, locale) ?? workflow.stages.map(stage => stage.label);
+const depth = workflow.stages.map((_, index) => Math.max(0, ...workflowPaths(workflow).map(path => path.indexOf(index))));
+const columns = Math.max(...depth) + 1;
+const at = workflow.stages.map((_, index) => {
+  const peers = workflow.stages.map((__, i) => i).filter(i => depth[i] === depth[index]);
+  const row = peers.indexOf(index);
+  const across = (depth[index] + 0.5) / columns;
+  const down = (row + 1) / (peers.length + 1);
+  return { at: [+(0.08 + across * 0.84).toFixed(3), +down.toFixed(3)], atCompact: [+down.toFixed(3), +(0.08 + across * 0.84).toFixed(3)] };
+});
+const spec = JSON.stringify({
+  layout: 'free', ground: 'none', motion: { pulse: 'none' },
+  alt: `${p.workflowLabel}: ${labels.join(', ')}`,
+  nodes: workflow.stages.map((_, index) => ({ id: `s${index}`, label: labels[index], ...at[index] })),
+  edges: workflowEdges(workflow).map(([from, to]) => ({ from: `s${from}`, to: `s${to}`, ...(at[from].at[1] !== at[to].at[1] ? { curve: 'elbow' } : {}) })),
+}).replace(/</g, '\\u003c');
+const deal = `type: service (a case study of the same site, on the home page's deal)
+     sections: hero split on the area's illustration, the workflow as the page's one still diagram over the write-up and its facts, related case studies`;
 ---
-<BaseLayout title={`${title} — Johnathan L. · Johnaverse`} description={summary} active={domain.id} accent={domain.accent} locale={locale}>
-  <article class="project-detail container"><header class="project-detail-header" data-reveal><a class="back-link" href={localizedPath(`/${domain.id}/#projects`,locale)}><span aria-hidden="true">←</span> {domain.name}</a><p class="eyebrow">{data.visibility === 'public' ? text.projectPublic : text.projectOverview}{data.status ? ` / ${text.status[data.status].toUpperCase()}` : ''}</p><h1>{title}</h1><p class="project-lead">{summary}</p><ul class="tag-list">{data.tags.map(tag => <li>{tag}</li>)}</ul></header>
-    <div class="project-detail-visual" data-reveal><ProjectVisual project={project} locale={locale} title={title} /></div>
-    <div class="project-detail-grid"><aside class="project-sidebar"><div><p class="eyebrow">{text.projectDomain}</p><a href={localizedPath(`/${domain.id}/`,locale)}>{domainMessage(locale,domain.id)} <Icon name="external" size={16} /></a></div><div><p class="eyebrow">{text.contribution}</p><p>{data.attribution === 'original' ? text.engineeringContribution : data.attribution === 'integration' ? text.integrationContribution : text.genericContribution}</p></div>{data.repositoryUrl && <div><p class="eyebrow">{text.source}</p><a href={data.repositoryUrl} target="_blank" rel="noopener noreferrer">{text.publicSource} <Icon name="external" size={16} /></a></div>}{data.relatedDomains.length > 0 && <div><p class="eyebrow">{text.alsoRelevant}</p>{data.relatedDomains.map(id => <a href={localizedPath(`/${id}/`,locale)}>{domainMessage(locale,id)} <Icon name="external" size={16} /></a>)}</div>}</aside>
-      <div class="prose">{locale === 'en' && Content ? <Content /> : translation?.sections.map(section => <section><h2>{section.heading}</h2>{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>)}{data.evidence.length > 0 && <section class="evidence-links"><h2>{text.evidenceHeading}</h2><ul>{data.evidence.map((url, i) => <li><a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${text.supportingSource} ${i + 1} for ${title} (opens in a new tab)`}>{data.evidence.length === 1 ? text.supportingSource : `${text.supportingSource} ${i + 1}`} <Icon name="external" size={16} /></a></li>)}</ul></section>}</div>
-    </div></article>
-  {more.length > 0 && <section class="related-section container"><p class="eyebrow">{text.projects}</p><div>{more.map(item => <a href={localizedPath(projectHref(item),locale)}>{localizedProject(item.id,locale)?.title ?? item.data.title}<Icon name="external" /></a>)}</div></section>}
-</BaseLayout>
+<KitPage title={`${title}: Johnathan L.`} description={summary} locale={locale} diagram deal={deal}>
+  <style is:inline slot="head">
+/* page CSS: the workflow panel, the write-up and the facts beside it */
+.flow { --p-h: 0px; min-height: 0; height: 320px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: var(--s-5) var(--s-6); border-radius: var(--r-lg); margin-bottom: var(--s-8); }
+.flow > .dg { width: 100%; min-width: 0; }
+.dg-node { transition: none; }
+/* the write-up runs as long as it is: the one section here that grows with its text */
+main > section#details { height: auto; min-height: 100svh; }
+@media (min-width: 1024px) { main > section#details { min-height: 200svh; } }
+.prose > section + section, .prose > h2:not(:first-of-type) { margin-top: var(--s-8); }
+.prose h2 { font-size: var(--t-h3); margin-bottom: var(--s-4); }
+.prose p + p, .prose ul { margin-top: var(--s-4); }
+.prose ul { padding-left: 1.2em; }
+.facts .marks { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.card__marks { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-5); min-height: 40px; }
+#related .grid > .card { display: flex; flex-direction: column; }
+@media (max-width: 1023px) { .facts { margin-top: var(--s-8); } }
+@media (max-width: 639px) { .flow { height: 340px; } }
+  </style>
+
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <p class="hero__kicker"><a class="link" href={localizedPath(`/${domain.id}/#projects`, locale)}>{domain.name}</a></p>
+        <h1 id="hero-h">{title}</h1>
+        <p class="hero__lead">{summary}</p>
+        <div class="btn-row"><a class="btn btn--primary" href={mail}>{t.action}<Fragment set:html={arrow} /></a>{data.repositoryUrl && <a class="btn btn--secondary" href={data.repositoryUrl} target="_blank" rel="noopener noreferrer">{text.publicSource}</a>}</div>
+      </div>
+      <div class="hero__media span-6 start-7">
+        <img src={`${art}.webp`} srcset={`${art}-640.webp 640w, ${art}-1280.webp 1280w, ${art}.webp 1536w`} sizes="(max-width: 639px) 600px, 1100px" width="1536" height="1024" alt={artworkDescriptions[locale][domain.id]} style="--ly-pos: 50% 50%" fetchpriority="high" data-source="illustration" data-subject={domain.name}>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="details" aria-labelledby="details-h">
+    <div class="wrap">
+      <div class="panel flow" role="group" aria-label={p.workflowLabel}><div class="dg" data-diagram data-dg-still><script type="application/json" set:html={spec}></script></div></div>
+      <div class="grid grid--top">
+        <div class="span-7 prose">
+          <h2 id="details-h" class="sr-only">{p.detailsTitle}</h2>
+          {locale === 'en' && Content ? <Content /> : translation?.sections.map(section => <section><h2>{section.heading}</h2>{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>)}
+        </div>
+        <aside class="span-4 start-9 facts">
+          <ul class="rows">
+            <li><span class="rows__name">{text.projectDomain.toLowerCase().replace(/^./, c => c.toUpperCase())}</span><span class="rows__value"><a class="link" href={localizedPath(`/${domain.id}/`, locale)}>{domainMessage(locale, domain.id)}</a></span></li>
+            <li><span class="rows__name">{text.contribution.toLowerCase().replace(/^./, c => c.toUpperCase())}</span><p>{data.attribution === 'original' ? text.engineeringContribution : data.attribution === 'integration' ? text.integrationContribution : text.genericContribution}</p></li>
+            {data.relatedDomains.length > 0 && <li><span class="rows__name">{text.alsoRelevant.toLowerCase().replace(/^./, c => c.toUpperCase())}</span><p>{data.relatedDomains.map((id, i) => <>{i > 0 && ' · '}<a class="link" href={localizedPath(`/${id}/`, locale)}>{domainMessage(locale, id)}</a></>)}</p></li>}
+            {data.evidence.length > 0 && <li><span class="rows__name">{text.evidenceHeading}</span><p>{data.evidence.map((url, i) => <>{i > 0 && ' · '}<a class="link" href={url} target="_blank" rel="noopener noreferrer">{data.evidence.length === 1 ? text.supportingSource : `${text.supportingSource} ${i + 1}`}</a></>)}</p></li>}
+            <li><span class="rows__name">{p.toolsLabel}</span><p>{data.tags.join(' · ')}</p>{marks.length > 0 && <div class="marks">{marks.map(tag => <ToolIcon name={tag} />)}</div>}</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  {related.length > 0 && (
+    <section class="section" id="related" aria-labelledby="related-h" style="--hm: 2">
+      <div class="wrap">
+        <div class="section-head"><h2 id="related-h">{p.relatedTitle}</h2></div>
+        <div class="grid">
+          {related.map(item => {
+            const other = localizedProject(item.id, locale);
+            return (
+              <a class="card span-4" href={localizedPath(projectHref(item), locale)}>
+                <div class="card__marks">{[...new Map(item.data.tags.filter(tag => toolIconId(tag)).map(tag => [toolIconId(tag), tag])).values()].map(tag => <ToolIcon name={tag} />)}</div>
+                <h3>{other?.title ?? item.data.title}</h3>
+                <p>{other?.summary ?? item.data.summary}</p>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )}
+</KitPage>

@@ -8,15 +8,17 @@ const t = messages(locale).feed;
 const briefing = feed.kind === 'threat-briefing';
 const titleId = `${feed.section}-title`;
 ---
-<section class="section container live-feed" id={feed.section} aria-labelledby={titleId}>
-  <div class="section-heading" data-reveal>
-    <div><p class="eyebrow">{briefing ? t.briefingEyebrow : t.incidentsEyebrow}</p><h2 id={titleId}>{briefing ? t.briefingTitle : t.incidentsTitle}</h2></div>
+<section class="section live-feed" id={feed.section} aria-labelledby={titleId} style="--h: 2">
+  <div class="wrap">
+  <div class="section-head">
+    <h2 id={titleId}>{briefing ? t.briefingTitle : t.incidentsTitle}</h2>
     <p>{briefing ? t.briefingIntro : t.incidentsIntro}{t.language && <span class="feed-language"> {t.language}</span>}</p>
   </div>
-  <div class="feed" lang="en" data-feed-kind={feed.kind} data-feed-url={feed.url} data-refresh={feed.refreshSeconds} data-locale={locale} data-strings={JSON.stringify(t)} aria-busy="true">
+  <div class="feed fill" lang="en" tabindex="0" role="region" aria-labelledby={titleId} data-feed-kind={feed.kind} data-feed-url={feed.url} data-refresh={feed.refreshSeconds} data-locale={locale} data-strings={JSON.stringify(t)} aria-busy="true">
     <p class="feed-state" lang={locale}>{t.loading}</p>
   </div>
   <noscript><p class="feed-state">{t.noscript} <a class="feed-raw" href={feed.url}>{t.rawData}</a></p></noscript>
+  </div>
 </section>
 <script>
   import '../scripts/live-feed';

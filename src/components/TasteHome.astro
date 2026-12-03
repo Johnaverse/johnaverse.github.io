@@ -1,0 +1,139 @@
+---
+// The homepage, built with tasteskill 2.5.1 on its kit (public/assets) for a service page; the shell is layouts/KitPage.astro.
+import { readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import KitPage from '../layouts/KitPage.astro';
+import { domains, type DomainId } from '../data/domains';
+import { experiences } from '../data/experience';
+import { getPublishedProjects, projectHref } from '../lib/projects';
+import { projectsForDomain } from '../lib/project-schema';
+import { parseBriefing } from '../lib/feeds';
+import { artworkDescriptions } from '../i18n/artwork';
+import { localizedExperience } from '../i18n/experience';
+import { localizedProject } from '../i18n/projects';
+import { homeCopy } from '../i18n/home';
+import { localeRoot, localizedDomain, localizedPath, messages, type Locale } from '../i18n';
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const text = messages(locale);
+const t = homeCopy[locale];
+const mail = 'mailto:contact@johnaverse.cc';
+
+const published = await getPublishedProjects();
+const areas = domains.map(domain => ({ ...localizedDomain(domain, locale), count: projectsForDomain(published, domain.id).length }));
+const featured = published.filter(project => project.data.featured).slice(0, 6);
+
+const domainOrder: DomainId[] = ['cloud', 'cybersecurity', 'blockchain', 'ai'];
+const roles = experiences.slice(0, 4).map(experience => {
+  const domain = domainOrder.find(id => experience.domains[id]?.length) ?? 'cloud';
+  const localized = localizedExperience(experience, locale, domain);
+  return { id: experience.id, employer: experience.employer, title: localized.title, period: localized.period };
+});
+
+// The live fact on the hero picture: the latest threat briefing, read from the feed file at build time.
+const feedFile = path.join(process.cwd(), 'public', 'intel', 'threat-briefing.json');
+const briefing = existsSync(feedFile) ? parseBriefing(JSON.parse(readFileSync(feedFile, 'utf8'))) : null;
+const kevCount = briefing ? briefing.groups.flatMap(group => group.items).filter(item => item.exploitation === 'kev').length : 0;
+const briefingDate = briefing ? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(briefing.publishedAt)) : '';
+
+const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
+// The one still diagram (a service page holds it still): the tools the case studies run on, real marks from public/assets/icons.
+const stackSpec = JSON.stringify({
+  layout: 'hub', alt: t.stackAlt, iconBase: '/assets/icons', ground: 'none', motion: { pulse: 'none' },
+  center: { label: t.stackCentre },
+  spokes: [['Kubernetes', 'kubernetes'], ['FluxCD', 'flux'], ['Terraform', 'terraform'], ['Docker', 'docker'], ['Cloudflare', 'cloudflare'], ['Node.js', 'nodejs'], ['Prometheus', 'prometheus'], ['Grafana', 'grafana']].map(([label, icon]) => ({ label, icon })),
+}).replace(/</g, '\\u003c');
+const deal = `type: service
+     deal: hero split, nav nav-centre, close close-type, footer footer-columns, rhythm space, buttons solid,
+     mark: the client's own jv. logo (in place of the dealt dots), palette cobalt-on-sand, type albert, grounds none
+     moments: picture-develops (film) on the lab illustration in #experience: where the work is tried outside production
+     diagram: the one still hub in #projects, the tools the case studies run on`;
+const links = [{ href: '#areas', label: t.nav.areas }, { href: '#projects', label: t.nav.projects }, { href: '#experience', label: t.nav.experience }];
+---
+<KitPage title={t.title} description={t.description} locale={locale} links={links} homeHref="#top" languageHref={localeRoot} moment diagram deal={deal}>
+  <style is:inline slot="head">
+/* page CSS: the hub diagram's panel */
+#projects .panel { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: var(--s-6); }
+#projects .panel > .dg { width: 100%; min-width: 0; }
+#projects .dg-node { transition: none; }
+@media (max-width: 1023px) { #projects .panel { height: auto; min-height: 0; aspect-ratio: 1 / 1; margin-top: var(--s-7); } }
+@media (min-width: 640px) and (max-width: 1023px) {
+  #projects .panel { aspect-ratio: 2 / 1; }
+  #projects .rows { columns: 2; column-gap: var(--gut, 24px); }
+  #projects .rows > li { break-inside: avoid; }
+}
+@media (max-width: 639px) {
+  #projects .grid.fill { display: flex; flex-direction: column; }
+  #projects .panel { flex: 1 0 auto; aspect-ratio: auto; min-height: 342px; }
+}
+  </style>
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">{t.h1}</h1>
+        <p class="hero__lead">{t.lead}</p>
+        <div class="btn-row"><a class="btn btn--primary" href={mail}>{t.action}<Fragment set:html={arrow} /></a><a class="btn btn--secondary" href="#projects">{t.secondary}</a></div>
+      </div>
+      <div class="hero__media span-6 start-7">
+        <img src="/images/engineering-world.webp" srcset="/images/engineering-world-640.webp 640w, /images/engineering-world-1280.webp 1280w, /images/engineering-world.webp 1536w" sizes="(max-width: 639px) 600px, 1100px" width="1536" height="1024" alt={artworkDescriptions[locale].home} style="--ly-pos: 50% 50%" fetchpriority="high" data-source="illustration" data-subject="cloud, AI, blockchain and security systems as one model">
+        {briefing && (
+          <div class="ly-float">
+            <div class="ly-float__row"><span>{t.briefingLabel}</span><span>{briefingDate}</span></div>
+            <div class="ly-float__title">{t.briefingKev(kevCount)}</div>
+          </div>
+        )}
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="areas" aria-labelledby="areas-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="section-head"><h2 id="areas-h">{t.areasTitle}</h2><p>{t.areasLine}</p></div>
+      <div class="grid grid--top fill" data-peek>
+        <ul class="rows span-5">
+          {areas.map(area => (
+            <li data-peek-to={area.id} tabindex="0"><span class="rows__name"><a class="link" href={localizedPath(`/${area.id}/`, locale)}>{area.name}</a></span><p>{area.description}</p><span class="rows__value">{t.caseStudies(area.count)}</span></li>
+          ))}
+        </ul>
+        <div class="frame frame--photo frame--fill span-6 start-7">
+          {areas.map((area, index) => (
+            <img class="frame__img" data-peek-for={area.id} src={`/images/domains/${area.id}.webp`} srcset={`/images/domains/${area.id}-640.webp 640w, /images/domains/${area.id}-1280.webp 1280w, /images/domains/${area.id}.webp 1536w`} sizes="(max-width: 639px) 1400px, 1100px" width="1536" height="1024" alt={artworkDescriptions[locale][area.id]} hidden={index > 0} loading={index === 0 ? "lazy" : undefined} decoding="async" data-source="illustration" data-subject={area.name}>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="projects" aria-labelledby="projects-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="section-head"><h2 id="projects-h">{t.projectsTitle}</h2><p>{t.projectsLine}</p></div>
+      <div class="grid grid--top fill">
+        <ul class="rows span-5">
+          {featured.map(project => {
+            const translation = localizedProject(project.id, locale);
+            return (
+              <li><span class="rows__name"><a class="link" href={localizedPath(projectHref(project), locale)}>{translation?.title ?? project.data.title}</a><small>{text.domains[project.data.primaryDomain]}{project.data.visibility === 'public' && ` · ${t.publicRepository}`}</small></span></li>
+            );
+          })}
+        </ul>
+        <div class="panel span-6 start-7"><div class="dg" data-diagram data-dg-still><script type="application/json" set:html={stackSpec}></script></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="experience" aria-labelledby="experience-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <div class="section-head"><h2 id="experience-h">{t.experienceTitle}</h2><p>{text.degree}, {text.university}, 2019.</p></div>
+          <ul class="rows">
+            {roles.map(role => (
+              <li><span class="rows__name">{role.employer}<small>{role.title}</small></span><span class="rows__value">{role.period}</span></li>
+            ))}
+          </ul>
+        </div>
+        <figure class="develop span-6 start-7" data-moment="picture-develops"><img src="/images/hardware-lab.webp" srcset="/images/hardware-lab-640.webp 640w, /images/hardware-lab-1280.webp 1280w, /images/hardware-lab.webp 1774w" sizes="(max-width: 1023px) 100vw, 1416px" width="1774" height="887" alt={text.labCaption} loading="lazy" data-source="illustration" data-subject="the local lab: AI compute, a workstation and storage"></figure>
+      </div>
+    </div>
+  </section>
+</KitPage>
