@@ -5,10 +5,13 @@ import HardwareLab from './HardwareLab.astro';
 import Icon from './Icon.astro';
 import Scene from './Scene.astro';
 import { accentClass, domains } from '../data/domains';
+import { experiences } from '../data/experience';
+import { localizedExperience } from '../i18n/experience';
 import { domainMessage, localeRoot, localizedDomain, messages, type Locale } from '../i18n';
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const text = messages(locale);
+const role = localizedExperience(experiences[0], locale, 'cloud').title;
 const domainData = domains.map(domain => localizedDomain(domain, locale));
 const title = locale === 'en' ? 'Johnaverse — Johnathan L. · Site Reliability Engineer' : `${text.homeHeadline} — Johnathan L. · Johnaverse`;
 ---
@@ -23,7 +26,7 @@ const title = locale === 'en' ? 'Johnaverse — Johnathan L. · Site Reliability
       </div>
     </section>
     <div class="jv-grid p-narrow-wide">
-      <section class="jv-cell p-who"><h2 class="jv-title">Johnathan L.</h2><div>{text.currentRole}<br /><span class="jv-muted">{text.toronto}</span></div><div class="jv-muted">{text.degree}<br />{text.university} · 2019</div></section>
+      <section class="jv-cell p-who"><div><h2 class="jv-title">Johnathan L.</h2><div class="p-accent">{role}</div></div><div>{text.currentRole}<br /><span class="jv-muted">{text.toronto}</span></div><div class="jv-muted">{text.degree}<br />{text.university} · 2019</div></section>
       <CareerTimeline locale={locale} />
     </div>
 
