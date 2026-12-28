@@ -1,20 +1,17 @@
 ---
 import { domains } from '../data/domains';
-import Icon from './Icon.astro';
 import { localeIds, localeNames, localeRoot, localizedPath, messages, type Locale } from '../i18n';
 interface Props { active?: string; locale?: Locale; languageHome?: boolean; }
 const { active = 'home', locale = 'en', languageHome = false } = Astro.props;
 const text = messages(locale);
 ---
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="wordmark" href={localeRoot(locale)} aria-label={text.home} data-header-home><span class="brand-mark" aria-hidden="true">j<span>v</span><i></i></span><span>johnaverse<span class="wordmark-dot">.</span></span></a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav"><span data-header-menu>{text.menu}</span><span class="menu-lines" aria-hidden="true"></span></button>
-    <nav class="primary-nav" id="primary-nav" aria-label={text.navLabel}>
-      {domains.map(domain => <a href={localizedPath(`/${domain.id}/`, locale)} aria-current={active === domain.id ? 'page' : undefined} data-domain-nav={domain.id}>{text.domains[domain.id]}</a>)}
-      <a class="nav-github" href="https://github.com/Johnaverse" target="_blank" rel="noopener noreferrer" aria-label={`${text.github} (opens in a new tab)`} data-header-github><Icon name="github" size={18} /><span>GitHub</span></a>
-      <a class="nav-contact" href="#contact" data-header-contact>{text.connect} <Icon name="external" size={16} /></a>
-      <label class="language-switcher"><span class="sr-only">{text.language}</span><select data-language-select aria-label={text.language}>{localeIds.map(id => <option value={languageHome ? localeRoot(id) : localizedPath(Astro.url.pathname, id)} selected={id === locale}>{localeNames[id]}</option>)}</select></label>
-    </nav>
-  </div>
+<header class="jv-top p-top">
+  <a class="jv-brand" href={localeRoot(locale)} aria-label={text.home} data-header-home>johnaverse<span class="p-accent">.</span></a>
+  <nav class="jv-top-links" aria-label={text.navLabel} data-header-nav>
+    {domains.map(domain => <a href={localizedPath(`/${domain.id}/`, locale)} aria-current={active === domain.id ? 'page' : undefined} data-domain-nav={domain.id}>{text.domains[domain.id]}</a>)}
+  </nav>
+  <details class="jv-menu p-language">
+    <summary class="jv-button jv-plain"><span class="p-hidden" data-language-label>{text.language}: </span><span data-language-name>{localeNames[locale]}</span><svg class="jv-icon jv-icon-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
+    <div class="jv-menu-list">{localeIds.map(id => <a href={languageHome ? localeRoot(id) : localizedPath(Astro.url.pathname, id)} lang={id} hreflang={id} aria-current={id === locale ? 'true' : undefined}>{localeNames[id]}</a>)}</div>
+  </details>
 </header>

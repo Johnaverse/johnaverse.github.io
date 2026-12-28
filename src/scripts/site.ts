@@ -1,112 +1,48 @@
-const menu = document.querySelector<HTMLButtonElement>('.menu-toggle');
-const nav = document.querySelector<HTMLElement>('#primary-nav');
-const setMenu = (open: boolean) => {
-  menu?.setAttribute('aria-expanded', String(open));
-  nav?.classList.toggle('is-open', open);
-};
-menu?.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
-nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
-const languageSelect = document.querySelector<HTMLSelectElement>('[data-language-select]');
-languageSelect?.addEventListener('change', () => { window.location.assign(languageSelect.value); });
-const notFound = document.querySelector<HTMLElement>('[data-localized-404]');
-if (notFound && languageSelect) {
-  try {
-    const translations = JSON.parse(notFound.dataset['404Copy'] ?? '{}') as Record<string, { title: string; body: string; eyebrow: string; backTo: string; skip: string; language: string; home: string; github: string; navLabel: string; menu: string; connect: string; domains: Record<string, string>; homeFooter: string; footerHeading: string; footerAccent: string; toronto: string; motionPause: string; motionResume: string; motionReduced: string; copyright: string }>;
-    const requestedLocale = window.location.pathname.split('/').filter(Boolean)[0] ?? 'en';
-    const locale = translations[requestedLocale] ? requestedLocale : 'en';
-    const text = translations[locale];
-    const root = locale === 'en' ? '/' : `/${locale}/`;
-    document.documentElement.lang = locale;
-    document.title = `${text.title} — Johnaverse`;
-    notFound.querySelector('[data-404-eyebrow]')!.textContent = text.eyebrow;
-    notFound.querySelector('[data-404-title]')!.textContent = text.title;
-    notFound.querySelector('[data-404-body]')!.textContent = text.body;
-    notFound.querySelector<HTMLAnchorElement>('[data-404-home]')!.href = root;
-    notFound.querySelector<HTMLAnchorElement>('[data-404-home]')!.firstChild!.textContent = `${text.backTo} `;
-    document.querySelector<HTMLAnchorElement>('.skip-link')!.textContent = text.skip;
-    document.querySelector<HTMLElement>('#primary-nav')!.setAttribute('aria-label', text.navLabel);
-    document.querySelector<HTMLAnchorElement>('[data-header-home]')!.setAttribute('aria-label', text.home);
-    document.querySelector<HTMLAnchorElement>('[data-header-home]')!.href = root;
-    document.querySelector<HTMLAnchorElement>('.footer-brand')!.href = root;
-    document.querySelector<HTMLAnchorElement>('.nav-github')!.setAttribute('aria-label', text.github);
-    document.querySelector<HTMLElement>('[data-header-menu]')!.textContent = text.menu;
-    document.querySelector<HTMLAnchorElement>('[data-header-contact]')!.firstChild!.textContent = `${text.connect} `;
-    document.querySelectorAll<HTMLAnchorElement>('[data-domain-nav]').forEach(link => {
-      const domain = link.dataset.domainNav ?? '';
-      link.textContent = text.domains[domain] ?? link.textContent;
-      link.href = `${root}${domain}/`;
-    });
-    document.querySelector<HTMLElement>('[data-footer-eyebrow]')!.textContent = text.homeFooter;
-    document.querySelector<HTMLElement>('[data-footer-heading]')!.textContent = text.footerHeading;
-    document.querySelector<HTMLElement>('[data-footer-accent]')!.textContent = text.footerAccent;
-    document.querySelector<HTMLElement>('[data-footer-location]')!.textContent = `Johnathan L. · ${text.toronto}`;
-    document.querySelectorAll<HTMLAnchorElement>('[data-footer-domain]').forEach(link => {
-      const domain = link.dataset.footerDomain ?? '';
-      link.textContent = text.domains[domain] ?? link.textContent;
-      link.href = `${root}${domain}/`;
-    });
-    const motionButton = document.querySelector<HTMLButtonElement>('.motion-toggle');
-    if (motionButton) {
-      motionButton.dataset.pauseText = text.motionPause;
-      motionButton.dataset.resumeText = text.motionResume;
-      motionButton.dataset.reducedText = text.motionReduced;
-      motionButton.textContent = text.motionPause;
-    }
-    document.querySelector<HTMLElement>('[data-footer-copyright]')!.textContent = text.copyright.replace('{year}', String(new Date().getFullYear()));
-    languageSelect.value = root;
-    languageSelect.setAttribute('aria-label', text.language);
-    if (languageSelect.previousElementSibling) languageSelect.previousElementSibling.textContent = text.language;
-  } catch { /* The static English 404 remains usable if localization data cannot be read. */ }
-}
-nav?.addEventListener('focusout', event => {
-  if (event.relatedTarget instanceof Node && !nav.contains(event.relatedTarget) && !menu?.contains(event.relatedTarget)) setMenu(false);
+// Language menu: close after a click outside or Escape. It opens and works without this script.
+const language = document.querySelector<HTMLDetailsElement>('.p-language');
+document.addEventListener('click', event => {
+  if (language?.open && event.target instanceof Node && !language.contains(event.target)) language.open = false;
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && menu?.getAttribute('aria-expanded') === 'true') { setMenu(false); menu.focus(); }
+  if (event.key === 'Escape' && language?.open) { language.open = false; language.querySelector('summary')?.focus(); }
 });
-document.addEventListener('click', event => {
-  if (menu?.getAttribute('aria-expanded') === 'true' && event.target instanceof Node && !nav?.contains(event.target) && !menu.contains(event.target)) setMenu(false);
-});
-const wide = window.matchMedia('(min-width: 1001px)');
-wide.addEventListener('change', event => { if (event.matches) setMenu(false); });
 
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const motionButton = document.querySelector<HTMLButtonElement>('.motion-toggle');
-let paused = false;
-try { paused = localStorage.getItem('johnaverse-motion') === 'paused'; } catch { /* Storage can be disabled. */ }
-const applyMotion = () => {
-  const stop = paused || reduceMotion.matches;
-  document.documentElement.dataset.motion = stop ? 'paused' : 'running';
-  if (motionButton) {
-    motionButton.disabled = reduceMotion.matches;
-    motionButton.textContent = reduceMotion.matches ? motionButton.dataset.reducedText ?? 'Reduced motion' : paused ? motionButton.dataset.resumeText ?? 'Resume motion' : motionButton.dataset.pauseText ?? 'Pause motion';
-  }
-  if (stop) document.getAnimations().forEach(animation => { if (animation.effect instanceof KeyframeEffect && animation.effect.target instanceof Element && animation.effect.target.hasAttribute('data-reveal')) animation.finish(); });
-};
-motionButton?.addEventListener('click', () => {
-  if (reduceMotion.matches) return;
-  paused = !paused;
-  try { localStorage.setItem('johnaverse-motion', paused ? 'paused' : 'running'); } catch { /* Preference still works for this visit. */ }
-  applyMotion();
-});
-reduceMotion.addEventListener('change', applyMotion);
-applyMotion();
-
-// Content is visible in HTML; animations enhance it without a hidden initial state.
-if ('IntersectionObserver' in window) {
-  const revealObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      const element = entry.target as HTMLElement;
-      if (!paused && !reduceMotion.matches && element.animate) {
-        const delay = parseInt(getComputedStyle(element).getPropertyValue('--reveal-delay')) || 0;
-        element.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 600, delay, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
-      }
-      revealObserver.unobserve(element);
+// GitHub Pages serves one 404 page for every address, so match its language to the address.
+type Copy = { title: string; body: string; backTo: string; skip: string; language: string; languageName: string; home: string; navLabel: string; domains: Record<string, string>; footerHeading: string; footerAccent: string; toronto: string; copyright: string };
+const notFound = document.querySelector<HTMLElement>('[data-localized-404]');
+if (notFound) {
+  try {
+    const copy = JSON.parse(notFound.dataset['404Copy'] ?? '{}') as Record<string, Copy>;
+    const requested = window.location.pathname.split('/').filter(Boolean)[0] ?? 'en';
+    const locale = copy[requested] ? requested : 'en';
+    const text = copy[locale];
+    const root = locale === 'en' ? '/' : `/${locale}/`;
+    const set = (selector: string, value: string) => { const element = document.querySelector(selector); if (element) element.textContent = value; };
+    const link = (selector: string, href: string) => { const element = document.querySelector<HTMLAnchorElement>(selector); if (element) element.href = href; };
+    document.documentElement.lang = locale;
+    document.title = `${text.title} — Johnaverse`;
+    set('[data-404-title]', text.title);
+    set('[data-404-body]', text.body);
+    set('[data-404-home]', text.backTo);
+    set('[data-skip]', text.skip);
+    set('[data-language-label]', `${text.language}: `);
+    set('[data-language-name]', text.languageName);
+    set('[data-footer-heading]', text.footerHeading);
+    set('[data-footer-accent]', text.footerAccent);
+    set('[data-footer-location]', `Johnathan L. · ${text.toronto}`);
+    set('[data-footer-copyright]', text.copyright.replace('{year}', String(new Date().getFullYear())));
+    link('[data-404-home]', root);
+    link('[data-header-home]', root);
+    link('[data-footer-home]', root);
+    document.querySelector('[data-header-home]')?.setAttribute('aria-label', text.home);
+    document.querySelector('[data-header-nav]')?.setAttribute('aria-label', text.navLabel);
+    document.querySelectorAll<HTMLAnchorElement>('[data-domain-nav]').forEach(item => {
+      const domain = item.dataset.domainNav ?? '';
+      item.textContent = text.domains[domain] ?? item.textContent;
+      item.href = `${root}${domain}/`;
     });
-  }, { threshold: 0.08 });
-  document.querySelectorAll('[data-reveal]').forEach(element => revealObserver.observe(element));
-  const ambientObserver = new IntersectionObserver(entries => entries.forEach(entry => entry.target.classList.toggle('is-offscreen', !entry.isIntersecting)));
-  document.querySelectorAll('[data-ambient]').forEach(element => ambientObserver.observe(element));
+    document.querySelectorAll<HTMLAnchorElement>('.p-language [hreflang]').forEach(item => {
+      if (item.hreflang === locale) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
+    });
+  } catch { /* The static English 404 remains usable if localization data cannot be read. */ }
 }
-document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('page-hidden', document.hidden));

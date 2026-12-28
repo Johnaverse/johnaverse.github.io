@@ -7,6 +7,6 @@ interface Props { domain: DomainId; locale?: Locale; }
 const { domain, locale = 'en' } = Astro.props;
 const relevant = experiences.filter(experience => experience.domains[domain]?.length);
 ---
-<ol class="experience-list">
-  {relevant.map(experience => { const detail = localizedExperience(experience,locale,domain); return <li class="experience-item" data-reveal><div class="experience-meta"><span class="experience-period">{detail.period}</span><span class="experience-employer">{experience.employer}</span></div><div class="experience-content"><h3>{detail.title}</h3><ul>{detail.domains[domain]?.map(point => <li>{point}</li>)}</ul></div></li>; })}
+<ol class="p-roles">
+  {relevant.map(experience => { const detail = localizedExperience(experience, locale, domain); return <li class="jv-grid p-narrow-wide"><div class="jv-cell"><span class="jv-title">{experience.employer}</span><span class="jv-label">{detail.period}</span></div><div class="jv-cell"><h3 class="jv-title">{detail.title}</h3><ul class="p-points">{detail.domains[domain]?.map(point => <li>{point}</li>)}</ul></div></li>; })}
 </ol>

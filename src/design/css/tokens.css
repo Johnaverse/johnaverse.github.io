@@ -1,0 +1,64 @@
+/* Johnaverse Design tokens. Everything starts with --jv- so it cannot clash with an app's own names. */
+:root {
+  color-scheme: dark;
+
+  --jv-deep: #0f1517;      /* side menu, dock, code */
+  --jv-ground: #111719;    /* page */
+  --jv-surface: #172022;   /* inputs, hover, current item */
+  --jv-raised: #1c2729;    /* dialogs, pressed choices */
+  --jv-line: #2b3839;      /* the grid */
+  --jv-line-control: #6b7d78; /* outlines of controls, 3.5:1 or more */
+
+  --jv-text: #edf3ef;
+  --jv-muted: #a9b8b2;
+  --jv-subtle: #899b94;
+
+  --jv-mint: #9be6cd;
+  --jv-amber: #efd19a;
+  --jv-violet: #c2b7fa;
+  --jv-emerald: #a6ddb4;
+  --jv-accent: var(--jv-mint); /* one per screen */
+  --jv-on-accent: #14201d;
+
+  /* Status only. Always with its shape and a word. */
+  --jv-problem: #e5735c;   /* vermilion, triangle */
+  --jv-watch: #cf9a3f;     /* ochre, diamond */
+  --jv-fine: #94ab5e;      /* moss, dot */
+
+  --jv-font-title: "Space Grotesk", "Chiron Sung HK", serif;
+  --jv-font-text: "Inter", "Chiron Sung HK", system-ui, sans-serif;
+  --jv-font-code: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --jv-font-number: "Space Grotesk", "Chiron Sung HK", sans-serif;
+
+  --jv-size-hero: 64px;
+  --jv-size-page: 51px;
+  --jv-size-figure: 29px;
+  --jv-size-heading: 21px;
+  --jv-size-body: 15px;
+  --jv-size-label: 13px;
+  --jv-size-small: 12px;
+
+  --jv-1: 4px;
+  --jv-2: 8px;
+  --jv-3: 12px;
+  --jv-4: 16px;
+  --jv-5: 20px;
+  --jv-6: 30px;
+  --jv-7: 42px;
+
+  --jv-radius: 5px;        /* controls. The grid itself is square */
+  --jv-tap: 44px;
+  --jv-side: 248px;
+  --jv-rail: 72px;
+}
+
+/* Sung strokes are finer than Inter's, so small Chinese is 2px larger. */
+:lang(zh-Hant) {
+  --jv-size-label: 15px;
+  --jv-size-small: 14px;
+}
+
+.jv-mint { --jv-accent: var(--jv-mint); }
+.jv-amber { --jv-accent: var(--jv-amber); }
+.jv-violet { --jv-accent: var(--jv-violet); }
+.jv-emerald { --jv-accent: var(--jv-emerald); }

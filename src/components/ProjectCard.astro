@@ -5,19 +5,19 @@ import { localizedPath, messages, type Locale } from '../i18n';
 import { localizedProject } from '../i18n/projects';
 import Icon from './Icon.astro';
 import ProjectVisual from './ProjectVisual.astro';
-interface Props { project: CollectionEntry<'projects'>; index?: number; locale?: Locale; }
-const { project, index = 0, locale = 'en' } = Astro.props;
+interface Props { project: CollectionEntry<'projects'>; locale?: Locale; }
+const { project, locale = 'en' } = Astro.props;
 const { data } = project;
-const translation = localizedProject(project.id,locale);
+const translation = localizedProject(project.id, locale);
 const text = messages(locale);
 const title = translation?.title ?? data.title;
-const summary = translation?.summary ?? data.summary;
 ---
-<article class="project-card" data-reveal style={`--reveal-delay:${(index % 2) * 70}ms`}>
+<article class="jv-cell p-project">
   <ProjectVisual project={project} locale={locale} title={title} />
-  <div class="project-card-top"><span class="eyebrow">{data.visibility === 'public' ? text.projectPublic : text.projectOverview}</span>{data.status && <span class="project-status"><span></span>{text.status[data.status]}</span>}</div>
-  <h3><a href={localizedPath(projectHref(project),locale)}>{title}<Icon name="external" size={24} /></a></h3>
-  <p>{summary}</p>
-  <ul class="tag-list" aria-label="Technologies">{data.tags.slice(0, 4).map(tag => <li>{tag}</li>)}</ul>
-  <div class="project-card-bottom"><a href={localizedPath(projectHref(project),locale)} aria-label={`${text.projectExplore}: ${title}`}>{text.projectExplore} <Icon size={17} /></a>{data.repositoryUrl && <a class="project-source" href={data.repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label={`${text.publicSource}: ${title} (opens in a new tab)`}><Icon name="github" size={17} /><span>{text.source}</span></a>}</div>
+  <h3 class="jv-title"><a href={localizedPath(projectHref(project), locale)}>{title}</a></h3>
+  <p class="jv-muted p-grow">{translation?.summary ?? data.summary}</p>
+  <div class="jv-row jv-between jv-wrap">
+    <ul class="p-tags" aria-label="Technologies">{data.tags.slice(0, 4).map(tag => <li class="jv-tag">{tag}</li>)}</ul>
+    {data.repositoryUrl && <a class="p-source" href={data.repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label={`${text.source}: ${title} (opens in a new tab)`}><Icon name="github" size={18} />{text.source}</a>}
+  </div>
 </article>

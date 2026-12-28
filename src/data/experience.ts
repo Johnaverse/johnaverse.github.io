@@ -5,6 +5,9 @@ export type Experience = {
   employer: string;
   title: string;
   period: string;
+  /** [year, month] for the career timeline. No end means the present. */
+  start: [number, number];
+  end?: [number, number];
   domains: Partial<Record<DomainId, string[]>>;
   source: 'CV';
 };
@@ -15,6 +18,7 @@ export const experiences: Experience[] = [
     employer: 'Pinax Network',
     title: 'Site Reliability Engineer',
     period: 'May 2023 – Present',
+    start: [2023, 5],
     domains: {
       cloud: [
         'I work on the migration of blockchain infrastructure to Kubernetes and on configuration delivery through FluxCD GitOps.',
@@ -35,6 +39,8 @@ export const experiences: Experience[] = [
     employer: 'Crypto.com',
     title: 'Blockchain Security Analyst',
     period: 'October 2021 – February 2023',
+    start: [2021, 10],
+    end: [2023, 2],
     domains: {
       cloud: [
         'I assessed security boundaries around validator infrastructure, including designs using AWS Nitro Enclaves.',
@@ -56,6 +62,8 @@ export const experiences: Experience[] = [
     employer: 'Hong Kong ASTRI',
     title: 'Engineer, Blockchain',
     period: 'March 2020 – October 2021',
+    start: [2020, 3],
+    end: [2021, 10],
     domains: {
       cloud: [
         'I worked on AWS deployments designed for availability and on lab automation using OpenShift and AWX.',
@@ -74,6 +82,8 @@ export const experiences: Experience[] = [
     employer: 'HKT',
     title: 'Graduate Trainee, Cloud Service Engineer',
     period: 'June 2019 – March 2020',
+    start: [2019, 6],
+    end: [2020, 3],
     domains: {
       cloud: [
         'I supported Azure Stack upgrades and first- and second-line cloud service operations.',
@@ -87,6 +97,8 @@ export const experiences: Experience[] = [
     employer: 'HKT',
     title: 'Intern',
     period: 'June 2018 – August 2018',
+    start: [2018, 6],
+    end: [2018, 8],
     domains: {
       cybersecurity: [
         'I supported Nessus vulnerability scanning, alert configuration, and network audits during my internship.',

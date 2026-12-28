@@ -1,12 +1,11 @@
 ---
-import '@fontsource-variable/inter/wght.css';
-import '@fontsource-variable/space-grotesk/wght.css';
-import '../styles/global.css';
-import '../styles/graphics.css';
+import '../design/css/johnaverse.css';
+import '../styles/site.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { accentClass, type Domain } from '../data/domains';
 import { localizedPath, localeIds, localeFromPath, messages, type Locale } from '../i18n';
-interface Props { title: string; description: string; active?: string; accent?: string; noindex?: boolean; locale?: Locale; }
+interface Props { title: string; description: string; active?: string; accent?: Domain['accent']; noindex?: boolean; locale?: Locale; }
 const { title, description, active = 'home', accent = 'cyan', noindex = false, locale = localeFromPath(Astro.url.pathname) } = Astro.props;
 const canonical = new URL(noindex ? '/404.html' : Astro.url.pathname, Astro.site);
 const pagePath = Astro.url.pathname;
@@ -15,7 +14,7 @@ const text = messages(locale);
 const person = { '@context': 'https://schema.org', '@type': 'Person', name: 'Johnathan L.', alternateName: 'Johnaverse', jobTitle: 'Site Reliability Engineer', url: Astro.site?.toString(), sameAs: ['https://github.com/Johnaverse', 'https://www.linkedin.com/in/johnathan-l-5b2492146/'] };
 ---
 <!doctype html>
-<html lang={locale} data-accent={accent}>
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,19 +38,9 @@ const person = { '@context': 'https://schema.org', '@type': 'Person', name: 'Joh
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
-    <noscript><style is:inline>
-      @media (max-width: 1000px) {
-        .site-header { position: static; }
-        .header-inner { flex-wrap: wrap; }
-        .menu-toggle { display: none; }
-        .primary-nav { display: flex; position: static; width: 100%; flex-wrap: wrap; padding: 12px 0; }
-      }
-      .motion-toggle { display: none; }
-      .map-flow, .map-orbit, .art-glow { animation: none; }
-    </style></noscript>
   </head>
-  <body>
-    <a class="skip-link" href="#main">{text.skip}</a>
+  <body class={`jv ${accentClass[accent]}`}>
+    <a class="jv-skip" href="#main" data-skip>{text.skip}</a>
     <Header active={active} locale={locale} languageHome={noindex} />
     <main id="main"><slot /></main>
     <Footer locale={locale} />

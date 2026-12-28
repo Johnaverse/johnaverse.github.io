@@ -15,6 +15,9 @@ export type Domain = {
   experienceIds: string[];
 };
 
+/** Each domain keeps its own accent from the design system. */
+export const accentClass: Record<Domain['accent'], string> = { cyan: 'jv-mint', violet: 'jv-violet', amber: 'jv-amber', emerald: 'jv-emerald' };
+
 export const domains: Domain[] = [
   {
     id: 'cloud',

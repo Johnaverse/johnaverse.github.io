@@ -1,0 +1,62 @@
+---
+// One quiet landscape per subject, drawn in the page's accent. Decorative: the words are always beside it.
+import type { DomainId } from '../data/domains';
+interface Props { subject: DomainId | 'home'; small?: boolean; }
+const { subject, small = false } = Astro.props;
+const id = `waves-${subject}${small ? '-small' : ''}`;
+const mist = (x: number, y: number, width: number) => ({ x, y, width });
+// A fixed scatter, so every build draws the same sky.
+const stars = Array.from({ length: 64 }, (_, i) => ({ x: 610 + (i * 193) % 620, y: 16 + (i * 89) % 228, r: [0.8, 1, 1.4][i % 3] }));
+const four = [{ x: 716, y: 176, accent: 'jv-mint' }, { x: 818, y: 92, accent: 'jv-violet' }, { x: 1106, y: 70, accent: 'jv-amber' }, { x: 1178, y: 168, accent: 'jv-emerald' }];
+const models = [[770, 96], [740, 188], [852, 248], [1036, 234], [1160, 146], [1050, 62]];
+const blocks = Array.from({ length: 7 }, (_, i) => ({ x: 734 + i * 72, y: 158 - Math.sin((i / 6) * Math.PI) * 88 }));
+const lattice = [-66, -22, 22, 66];
+---
+<svg class="p-scene" viewBox={small ? '640 130 600 270' : '0 0 1240 400'} preserveAspectRatio={small ? 'xMidYMax slice' : 'xMaxYMax meet'} aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id={id} width="48" height="24" patternUnits="userSpaceOnUse">
+      <g fill="var(--jv-ground)" stroke="#3a4b4c">{[[0, 0], [48, 0], [24, 12], [0, 24], [48, 24], [24, 36], [0, 48], [48, 48]].map(([x, y]) => [24, 17, 10, 3].map(r => <circle cx={x} cy={y} r={r} />))}</g>
+    </pattern>
+  </defs>
+
+  {subject !== 'cloud' && <g fill="var(--jv-line-control)">{stars.map(star => <circle cx={star.x} cy={star.y} r={star.r} />)}</g>}
+
+  <g transform={small ? 'translate(950 218) scale(.7) translate(-950 -165)' : undefined}>
+  {subject === 'home' && <>
+    <circle cx="960" cy="196" r="84" fill="var(--jv-accent)" />
+    <path d={`M${four.map(star => `${star.x} ${star.y}`).join(' L')}`} fill="none" stroke="var(--jv-line-control)" />
+    {four.map(star => <path class={star.accent} d={`M${star.x} ${star.y - 15}l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z`} fill="var(--jv-accent)" />)}
+  </>}
+
+  {subject === 'cloud' && <>
+    <circle cx="960" cy="170" r="104" fill="var(--jv-accent)" />
+    <g fill="var(--jv-ground)">{[mist(800, 132, 190), mist(900, 172, 220), mist(816, 212, 150)].map(bar => <rect {...bar} height="16" rx="8" />)}</g>
+    <g fill="var(--jv-line)">{[mist(752, 92, 118), mist(716, 132, 96), mist(1096, 108, 124), mist(1110, 172, 90), mist(740, 212, 90), mist(1066, 236, 130)].map(bar => <rect {...bar} height="16" rx="8" />)}</g>
+  </>}
+
+  {subject === 'ai' && <>
+    <g stroke="var(--jv-line-control)">{models.map(([x, y]) => <path d={`M946 160L${x} ${y}`} />)}</g>
+    <circle cx="946" cy="160" r="76" fill="var(--jv-ground)" stroke="var(--jv-accent)" />
+    <circle cx="946" cy="160" r="54" fill="var(--jv-accent)" />
+    {models.map(([x, y], i) => <><circle cx={x} cy={y} r="17" fill="var(--jv-ground)" stroke="var(--jv-accent)" /><circle cx={x} cy={y} r={i % 2 ? 6 : 9} fill="var(--jv-accent)" /></>)}
+  </>}
+
+  {subject === 'blockchain' && <>
+    <path d={`M${blocks.map(block => `${block.x} ${block.y}`).join(' L')}`} fill="none" stroke="var(--jv-accent)" />
+    {blocks.map((block, i) => <rect x={block.x - 24} y={block.y - 24} width="48" height="48" fill={i === 3 ? 'var(--jv-accent)' : 'var(--jv-ground)'} stroke="var(--jv-accent)" />)}
+    {blocks.map((block, i) => i !== 3 && <rect x={block.x - 8} y={block.y - 8} width="16" height="16" fill="var(--jv-accent)" />)}
+  </>}
+
+  {subject === 'cybersecurity' && <>
+    <g fill="none" stroke="var(--jv-line-control)"><circle cx="950" cy="172" r="164" /><circle cx="950" cy="172" r="140" stroke-dasharray="2 12" /></g>
+    <circle cx="950" cy="172" r="112" fill="var(--jv-ground)" stroke="var(--jv-accent)" stroke-width="2" />
+    <circle cx="950" cy="172" r="72" fill="var(--jv-accent)" />
+    <g stroke="var(--jv-ground)" stroke-width="5">{lattice.map(at => <><path d={`M${950 + at} 92v160`} /><path d={`M870 ${172 + at}h160`} /></>)}</g>
+  </>}
+
+  </g>
+
+  <path d="M430 400C560 366 640 300 742 262C806 240 846 288 930 300C1030 314 1076 226 1156 210C1196 202 1222 222 1240 232V400Z" fill="var(--jv-raised)" />
+  <path d="M560 400C672 366 744 320 850 312C962 304 1014 348 1106 334C1168 324 1206 312 1240 318V400Z" fill="#233132" />
+  <path d="M620 400C748 350 872 344 996 354C1098 362 1172 348 1240 336V400Z" fill={`url(#${id})`} stroke="#3a4b4c" />
+</svg>

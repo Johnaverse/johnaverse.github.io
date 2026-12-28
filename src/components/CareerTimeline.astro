@@ -1,0 +1,27 @@
+---
+import { experiences } from '../data/experience';
+import { messages, type Locale } from '../i18n';
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const text = messages(locale);
+const now = new Date();
+const from = 2018, to = now.getFullYear() + 1;
+const place = ([year, month]: [number, number], after = 0) => ((year + (month - 1 + after) / 12 - from) / (to - from)) * 100;
+const today: [number, number] = [now.getFullYear(), now.getMonth() + 1];
+const employers = [...new Set(experiences.map(item => item.employer))].map(employer => {
+  const roles = experiences.filter(item => item.employer === employer);
+  const first = Math.min(...roles.map(role => role.start[0]));
+  const last = roles.some(role => !role.end) ? '' : Math.max(...roles.map(role => role.end![0]));
+  return { employer, years: `${first} – ${last}`, bars: roles.map(role => ({ x: place(role.start), w: place(role.end ?? today, 1) - place(role.start) })) };
+});
+---
+<section class="jv-cell" aria-labelledby="career">
+  <h2 class="jv-title" id="career">{text.experience}</h2>
+  <div>
+    {employers.map(item => <div class="jv-lane p-lane">
+      <span class="jv-lane-name">{item.employer}</span>
+      <div class="jv-track" style={`--jv-steps:${to - from}`} aria-hidden="true">{item.bars.map(bar => <span class="jv-bar" style={`--jv-x:${bar.x.toFixed(2)};--jv-w:${bar.w.toFixed(2)}`}></span>)}</div>
+      <span class="jv-lane-end jv-label jv-number">{item.years}</span>
+    </div>)}
+  </div>
+</section>
